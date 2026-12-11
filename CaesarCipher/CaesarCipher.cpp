@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <vector>
 #include <windows.h>
 
 #include "StringCaseConv.hpp"
@@ -152,10 +153,72 @@ std::wstring process(
     return encryptChecked(text, uaShift, latinShift);
 }
 
-int main()
+// ===================== Набір контрольних прикладів =====================
+// Очікувані виходи обчислено вручну до запуску програми.
+// Запуск: CaesarCipher.exe --test
+
+struct TestCase
+{
+    std::wstring text;        // текст
+    std::wstring uaShift;     // зсув для українського алфавіту
+    std::wstring latinShift;  // зсув для латинського алфавіту
+    std::wstring expected;    // очікуваний вихід
+};
+
+int runTests()
+{
+    const std::vector<TestCase> cases = {
+        // 1. звичайний вхід
+        { L"Привіт, World!", L"3", L"5", L"Туйдкх, Btwqi!" },
+        // 2. зсув нуль (обов’язковий за варіантом)
+        { L"Привіт", L"0", L"5", L"Помилка: зсув 0 не змінює текст." },
+        // 3. зсув, більший за довжину алфавіту (обов’язковий): 35 = 33 + 2
+        { L"абв", L"35", L"1", L"вгґ" },
+        // 4. рядок із цифрами й розділовими знаками (обов’язковий)
+        { L"Рік 2026: так!", L"1", L"1", L"Сїл 2026: убл!" },
+        // 5. порожній вхід
+        { L"", L"3", L"5", L"Помилка: текст не може бути порожнім." },
+        // 6. некоректний вхід: нечисловий зсув (помилкова дія демонстрації)
+        { L"Привіт", L"3а", L"5", L"Помилка: зсув має бути цілим числом." },
+        // 7. межове значення: зсув, що дорівнює довжині алфавіту
+        { L"Абетка", L"33", L"5",
+          L"Помилка: зсув, кратний довжині українського алфавіту (33), не змінює текст." },
+        // 8. від’ємний зсув із переходом через початок алфавіту
+        { L"Абв", L"-1", L"1", L"Яаб" },
+        // 9. зсув на одиницю більший за верхню межу
+        { L"Привіт", L"1001", L"5", L"Помилка: зсув має бути в межах від -1000 до 1000." },
+    };
+
+    int passed = 0;
+
+    for (const TestCase& c : cases)
+    {
+        const std::wstring actual = process(c.text, c.uaShift, c.latinShift);
+        const bool ok = (actual == c.expected);
+
+        if (ok) passed++;
+
+        std::wcout << (ok ? L"ЗБІГ    " : L"ПОМИЛКА ")
+                   << L"вхід «" << c.text << L"», зсуви " << c.uaShift
+                   << L" / " << c.latinShift
+                   << L" очікується «" << c.expected
+                   << L"» фактично «" << actual << L"»\n";
+    }
+
+    std::wcout << L"Пройшло " << passed << L" з " << cases.size() << L"\n";
+
+    return static_cast<int>(cases.size()) - passed;
+}
+
+int main(int argc, char* argv[])
 {
     SetConsoleCP(65001);
     SetConsoleOutputCP(65001);
+
+    if (argc > 1 && std::string(argv[1]) == "--test")
+    {
+        return runTests();
+    }
 
     std::wcout << L"Введіть український текст: ";
     std::wcout.flush();
