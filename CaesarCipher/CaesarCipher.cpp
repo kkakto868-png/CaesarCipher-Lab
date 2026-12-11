@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "StringCaseConv.hpp"
+#include "ShiftLetter.hpp"
 
 // Зсуває одну малу літеру в межах алфавіту alphabet.
 // Повертає true, якщо літеру знайдено в алфавіті.
@@ -18,7 +19,7 @@ bool shiftInAlphabet(
         return false;
     }
 
-    ch = alphabet[(pos + shift + alphabet.size()) % alphabet.size()];
+    ch = shiftLetter(ch, alphabet, shift);
     return true;
 }
 
@@ -34,9 +35,6 @@ std::wstring caesarTransform(
 
     const std::wstring laLower =
         L"abcdefghijklmnopqrstuvwxyz";
-
-    uaShift %= static_cast<int>(uaLower.size());
-    latinShift %= static_cast<int>(laLower.size());
 
     std::wstring result;
 
