@@ -102,7 +102,12 @@ std::wstring checkUaShift(const std::wstring& input, int& shift)
         return L"Помилка: зсув має бути цілим числом.";
     }
 
-    if (shift == 0 || shift % 33 == 0)
+    if (shift == 0)
+    {
+        return L"Помилка: зсув 0 не змінює текст.";
+    }
+
+    if (shift % 33 == 0)
     {
         return L"Помилка: зсув, кратний довжині "
                L"українського алфавіту (33), не змінює текст.";
@@ -118,7 +123,12 @@ std::wstring checkLatinShift(const std::wstring& input, int& shift)
         return L"Помилка: латинський зсув має бути цілим числом.";
     }
 
-    if (shift == 0 || shift % 26 == 0)
+    if (shift == 0)
+    {
+        return L"Помилка: латинський зсув 0 не змінює текст.";
+    }
+
+    if (shift % 26 == 0)
     {
         return L"Помилка: латинський зсув, кратний 26, не змінює текст.";
     }
