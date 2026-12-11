@@ -2,74 +2,66 @@
 #include <string>
 #include <windows.h>
 
+#include "StringCaseConv.hpp"
+
+// Зсуває одну малу літеру в межах алфавіту alphabet.
+// Повертає true, якщо літеру знайдено в алфавіті.
+bool shiftInAlphabet(
+    wchar_t& ch,
+    const std::wstring& alphabet,
+    int shift)
+{
+    std::size_t pos = alphabet.find(ch);
+
+    if (pos == std::wstring::npos)
+    {
+        return false;
+    }
+
+    ch = alphabet[(pos + shift + alphabet.size()) % alphabet.size()];
+    return true;
+}
+
 std::wstring caesarTransform(
     const std::wstring& text,
     int uaShift,
     int latinShift)
 {
-    const std::wstring uaUpper =
-        L"АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
-
+    // Таблиці містять лише малі літери: перехід між регістрами
+    // виконує стороння складова StringCaseConv (LICENSES/StringCaseConv-MIT.txt).
     const std::wstring uaLower =
         L"абвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
-
-    const std::wstring laUpper =
-        L"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     const std::wstring laLower =
         L"abcdefghijklmnopqrstuvwxyz";
 
-    uaShift %= static_cast<int>(uaUpper.size());
-    latinShift %= static_cast<int>(laUpper.size());
+    uaShift %= static_cast<int>(uaLower.size());
+    latinShift %= static_cast<int>(laLower.size());
 
     std::wstring result;
 
     for (wchar_t ch : text)
     {
-        std::size_t pos = uaUpper.find(ch);
+        const std::wstring original(1, ch);
+        const std::wstring lower = StringCaseConv::ToStringLower(original);
 
-        if (pos != std::wstring::npos)
+        wchar_t letter = lower[0];
+        const bool isUpper = (letter != ch);
+
+        if (!shiftInAlphabet(letter, uaLower, uaShift) &&
+            !shiftInAlphabet(letter, laLower, latinShift))
         {
-            result += uaUpper[
-                (pos + uaShift + uaUpper.size()) % uaUpper.size()
-            ];
+            result += ch;
+            continue;
+        }
+
+        if (isUpper)
+        {
+            result += StringCaseConv::ToStringUpper(std::wstring(1, letter));
         }
         else
         {
-            pos = uaLower.find(ch);
-
-            if (pos != std::wstring::npos)
-            {
-                result += uaLower[
-                    (pos + uaShift + uaLower.size()) % uaLower.size()
-                ];
-            }
-            else
-            {
-                pos = laUpper.find(ch);
-
-                if (pos != std::wstring::npos)
-                {
-                    result += laUpper[
-                        (pos + latinShift + laUpper.size()) % laUpper.size()
-                    ];
-                }
-                else
-                {
-                    pos = laLower.find(ch);
-
-                    if (pos != std::wstring::npos)
-                    {
-                        result += laLower[
-                            (pos + latinShift + laLower.size()) % laLower.size()
-                        ];
-                    }
-                    else
-                    {
-                        result += ch;
-                    }
-                }
-            }
+            result += letter;
         }
     }
 
