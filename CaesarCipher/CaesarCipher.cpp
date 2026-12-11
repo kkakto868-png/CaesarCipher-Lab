@@ -3,6 +3,8 @@
 #include <sstream>
 #include <vector>
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 
 #include "StringCaseConv.hpp"
 #include "ShiftLetter.hpp"
@@ -230,8 +232,10 @@ int runTests()
 
 int main(int argc, char* argv[])
 {
-    SetConsoleCP(65001);
-    SetConsoleOutputCP(65001);
+    // Консоль Windows отримує й видає текст у UTF-16, тому
+    // кирилиця вводиться й виводиться без знаків питання.
+    _setmode(_fileno(stdin), _O_U16TEXT);
+    _setmode(_fileno(stdout), _O_U16TEXT);
 
     if (argc > 1 && std::string(argv[1]) == "--test")
     {
