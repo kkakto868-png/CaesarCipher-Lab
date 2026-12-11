@@ -242,11 +242,11 @@ int main(int argc, char* argv[])
         return runTests();
     }
 
+    std::wcout
+        << L"Шифр Цезаря. Пробіли, цифри та розділові знаки буде збережено.\n";
+
     std::wcout << L"Введіть український текст: ";
     std::wcout.flush();
-
-    std::wcout
-        << L"Пробіли та розділові знаки буде збережено.\n";
 
     std::wstring text;
     std::getline(std::wcin, text);
