@@ -138,10 +138,22 @@ int main()
         return 1;
     }
 
-    std::wcout
-        << L"Результат: "
-        << caesarTransform(text, shift, latinShift)
-        << L"\n";
+    std::wstring result;
+
+    try
+    {
+        result = caesarTransform(text, shift, latinShift);
+    }
+    catch (const std::out_of_range&)
+    {
+        std::wcout
+            << L"Помилка: зсув має бути в межах від "
+            << kMinShift << L" до " << kMaxShift << L".\n";
+
+        return 1;
+    }
+
+    std::wcout << L"Результат: " << result << L"\n";
 
     std::wcout
         << L"Символи поза алфавітом збережено.\n";
