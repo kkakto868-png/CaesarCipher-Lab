@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <sstream>
 #include <windows.h>
 
 #include "StringCaseConv.hpp"
@@ -66,6 +67,91 @@ std::wstring caesarTransform(
     return result;
 }
 
+// Перевірка тексту. Повертає порожній рядок, якщо текст коректний,
+// інакше — повідомлення про помилку.
+std::wstring checkText(const std::wstring& text)
+{
+    if (text.empty())
+    {
+        return L"Помилка: текст не може бути порожнім.";
+    }
+
+    return L"";
+}
+
+// Розбір зсуву з рядка вводу. Повертає false, якщо число не прочитано.
+bool parseShift(const std::wstring& input, int& shift)
+{
+    std::wistringstream stream(input);
+    return static_cast<bool>(stream >> shift);
+}
+
+std::wstring checkUaShift(const std::wstring& input, int& shift)
+{
+    if (!parseShift(input, shift))
+    {
+        return L"Помилка: зсув має бути цілим числом.";
+    }
+
+    if (shift == 0 || shift % 33 == 0)
+    {
+        return L"Помилка: зсув, кратний довжині "
+               L"українського алфавіту (33), не змінює текст.";
+    }
+
+    return L"";
+}
+
+std::wstring checkLatinShift(const std::wstring& input, int& shift)
+{
+    if (!parseShift(input, shift))
+    {
+        return L"Помилка: латинський зсув має бути цілим числом.";
+    }
+
+    if (shift == 0 || shift % 26 == 0)
+    {
+        return L"Помилка: латинський зсув, кратний 26, не змінює текст.";
+    }
+
+    return L"";
+}
+
+std::wstring encryptChecked(const std::wstring& text, int uaShift, int latinShift)
+{
+    try
+    {
+        return caesarTransform(text, uaShift, latinShift);
+    }
+    catch (const std::out_of_range&)
+    {
+        return L"Помилка: зсув має бути в межах від " +
+               std::to_wstring(kMinShift) + L" до " +
+               std::to_wstring(kMaxShift) + L".";
+    }
+}
+
+// Повна обробка без звернення до консолі: три рядки вводу -> рядок виводу.
+// Використовується і звичайним запуском, і набором контрольних прикладів.
+std::wstring process(
+    const std::wstring& text,
+    const std::wstring& uaShiftInput,
+    const std::wstring& latinShiftInput)
+{
+    std::wstring error = checkText(text);
+    if (!error.empty()) return error;
+
+    int uaShift = 0;
+    error = checkUaShift(uaShiftInput, uaShift);
+    if (!error.empty()) return error;
+
+    int latinShift = 0;
+    error = checkLatinShift(latinShiftInput, latinShift);
+    if (!error.empty()) return error;
+
+    return encryptChecked(text, uaShift, latinShift);
+}
+
 int main()
 {
     SetConsoleCP(65001);
@@ -80,76 +166,35 @@ int main()
     std::wstring text;
     std::getline(std::wcin, text);
 
-    if (text.empty())
+    std::wstring error = checkText(text);
+    if (!error.empty())
     {
-        std::wcout
-            << L"Помилка: текст не може бути порожнім.\n";
+        std::wcout << error << L"\n";
         return 1;
     }
 
-    std::wcout
-        << L"Введіть зсув для українського алфавіту: ";
+    std::wcout << L"Введіть зсув для українського алфавіту: ";
 
-    int shift = 0;
+    std::wstring uaShiftInput;
+    std::getline(std::wcin, uaShiftInput);
 
-    if (!(std::wcin >> shift))
+    int uaShift = 0;
+    error = checkUaShift(uaShiftInput, uaShift);
+    if (!error.empty())
     {
-        std::wcin.clear();
-
-        std::wstring rest;
-        std::getline(std::wcin, rest);
-
-        std::wcout
-            << L"Помилка: зсув має бути цілим числом.\n";
-
+        std::wcout << error << L"\n";
         return 1;
     }
 
-    if (shift == 0 || shift % 33 == 0)
+    std::wcout << L"Введіть зсув для латинського алфавіту: ";
+
+    std::wstring latinShiftInput;
+    std::getline(std::wcin, latinShiftInput);
+
+    std::wstring result = process(text, uaShiftInput, latinShiftInput);
+    if (result.rfind(L"Помилка:", 0) == 0)
     {
-        std::wcout
-            << L"Помилка: зсув, кратний довжині "
-               L"українського алфавіту (33), "
-               L"не змінює текст.\n";
-
-        return 1;
-    }
-
-    std::wcout
-        << L"Введіть зсув для латинського алфавіту: ";
-
-    int latinShift = 0;
-
-    if (!(std::wcin >> latinShift))
-    {
-        std::wcout
-            << L"Помилка: латинський зсув має бути "
-               L"цілим числом.\n";
-
-        return 1;
-    }
-
-    if (latinShift == 0 || latinShift % 26 == 0)
-    {
-        std::wcout
-            << L"Помилка: латинський зсув, кратний 26, "
-               L"не змінює текст.\n";
-
-        return 1;
-    }
-
-    std::wstring result;
-
-    try
-    {
-        result = caesarTransform(text, shift, latinShift);
-    }
-    catch (const std::out_of_range&)
-    {
-        std::wcout
-            << L"Помилка: зсув має бути в межах від "
-            << kMinShift << L" до " << kMaxShift << L".\n";
-
+        std::wcout << result << L"\n";
         return 1;
     }
 
