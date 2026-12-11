@@ -80,11 +80,19 @@ std::wstring checkText(const std::wstring& text)
     return L"";
 }
 
-// Розбір зсуву з рядка вводу. Повертає false, якщо число не прочитано.
+// Розбір зсуву з рядка вводу. Повертає false, якщо рядок не є цілим числом
+// повністю: «3а», «3 4» чи «abc» відхиляються, а не читаються частково.
 bool parseShift(const std::wstring& input, int& shift)
 {
     std::wistringstream stream(input);
-    return static_cast<bool>(stream >> shift);
+
+    if (!(stream >> shift))
+    {
+        return false;
+    }
+
+    stream >> std::ws;
+    return stream.eof();
 }
 
 std::wstring checkUaShift(const std::wstring& input, int& shift)
